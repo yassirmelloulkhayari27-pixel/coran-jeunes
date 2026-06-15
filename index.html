@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le Coran Audio pour les Jeunes</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #eef2f3;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            overflow: hidden;
+            border: 4px solid #1b5e20;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2e7d32, #1b5e20);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .search-box {
+            background-color: #f1f8e9;
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            border-bottom: 2px solid #c8e6c9;
+        }
+
+        .search-box input {
+            width: 80px;
+            padding: 8px;
+            border-radius: 10px;
+            border: 2px solid #2e7d32;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .search-box button {
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .content {
+            padding: 25px;
+        }
+
+        .verse-arabic {
+            font-size: 26px;
+            color: #0d47a1;
+            text-align: right;
+            direction: rtl;
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+
+        .verse-french {
+            font-size: 18px;
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            border-left: 4px solid #81c784;
+            padding-left: 15px;
+        }
+
+        /* DICTIONNAIRE INTERACTIF AUTOMATIQUE */
+        .dict-word {
+            text-decoration: underline dashed #ff9800;
+            color: #e65100;
+            cursor: help;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .dict-word::after {
+            content: attr(data-def);
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #323232;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 200px;
+            text-align: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+
+        .dict-word:hover::after {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .btn-audio {
+            width: 100%;
+            border: none;
+            border-radius: 50px;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            background-color: #ff9800;
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 152, 0, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-audio:hover {
+            background-color: #e65100;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="header">
+            <h2 id="surah-info">Chargement...</h2>
+        </div>
+
+        <div class="search-box">
+            <label>Verset (1 à 6236) :</label>
+            <input type="number" id="verse-id" value="1" min="1" max="6236">
+            <button onclick="chargerVerset()">Voir</button>
+        </div>
+
+        <div class="content">
+            <div class="verse-arabic" id="arabic-text">...</div>
+
+            <div class="verse-french" id="french-text">...</div>
+
+            <button class="btn-audio" onclick="lireAudio()">🔊 ÉCOUTER LE VERSET</button>
+        </div>
+    </div>
+
+    <script>
+        // Petit dictionnaire de mots clés pour les jeunes
+        const dictionnaire = {
+            "Allah": "Le nom de Dieu en arabe, qui a tout créé avec amour.",
+            "Dieu": "Celui qui a créé la Terre, le ciel et tout l'univers.",
+            "Miséricordieux": "Qui pardonne facilement et donne beaucoup d'amour.",
+            "Seigneur": "Le Maître protecteur de tout le monde.",
+            "Louange": "Dire un grand merci avec beaucoup de respect.",
+            "Univers": "Toutes les planètes, la Terre, les étoiles et les êtres vivants."
+        };
+
+        // Fonction pour ajouter automatiquement les bulles d'aide du dictionnaire dans le texte
+        function appliquerDictionnaire(texte) {
+            let texteModifie = texte;
+            for (let mot in dictionnaire) {
+                const regex = new RegExp(`\\b(${mot})\\b`, 'gi');
+                texteModifie = texteModifie.replace(regex, `<span class="dict-word" data-def="${dictionnaire[mot]}">$1</span>`);
+            }
+            return texteModifie;
+        }
+
+        // Fonction principale qui va chercher N'IMPORTE QUEL verset sur Internet
+        async function chargerVerset() {
+            const id = document.getElementById('verse-id').value;
+            if (id < 1 || id > 6236) {
+                alert("Choisis un numéro entre 1 et 6236 !");
+                return;
+            }
+
+            document.getElementById('arabic-text').innerText = "Chargement...";
+            document.getElementById('french-text').innerText = "Chargement...";
+
+            try {
+                // Appel à l'API mondiale du Coran (Edition Arabe et Edition Française)
+                const repArabe = await fetch(`https://api.alquran.cloud/v1/ayah/${id}/ar.alafasy`);
+                const repFrench = await fetch(`https://api.alquran.cloud/v1/ayah/${id}/fr.hamidullah`);
+                
+                const dataArabe = await repArabe.json();
+                const dataFrench = await repFrench.json();
+
+                if (dataArabe.code === 200 && dataFrench.code === 200) {
+                    const infoSourate = `${dataArabe.data.surah.englishName} (Sourate ${dataArabe.data.surah.number}) - Verset ${dataArabe.data.surah.numberOfAyahs}`;
+                    document.getElementById('surah-info').innerText = infoSourate;
+                    
+                    // On affiche le texte arabe
+                    document.getElementById('arabic-text').innerText = dataArabe.data.text;
+                    
+                    // On applique le dictionnaire sur le texte français avant de l'afficher
+                    const texteFrAvecDict = appliquerDictionnaire(dataFrench.data.text);
+                    document.getElementById('french-text').innerHTML = texteFrAvecDict;
+                }
+            } catch (erreur) {
+                document.getElementById('french-text').innerText = "Erreur de connexion. Vérifie ton internet !";
+            }
+        }
+
+        // Lecture audio par le robot du Mac ou du téléphone
+        function lireAudio() {
+            window.speechSynthesis.cancel();
+            const texteALire = document.getElementById('french-text').innerText;
+            
+            const parole = new SpeechSynthesisUtterance(texteALire);
+            parole.lang = 'fr-FR';
+            parole.rate = 0.85; // Vitesse plus douce pour les enfants
+            
+            window.speechSynthesis.speak(parole);
+        }
+
+        // Charger le premier verset au démarrage de l'écran
+        window.onload = chargerVerset;
+    </script>
+</body>
+</html>
